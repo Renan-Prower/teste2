@@ -15,7 +15,7 @@ import Coupons from "./pages/Coupons";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
 import { ToastProvider, useToast } from "./context/ToastContext";
-import { ThemeProvider, useTheme } from "./context/ThemeContext";
+import { ThemeProvider } from "./context/ThemeContext";
 import "./App.css";
 
 function LoadingScreen() {
@@ -28,7 +28,7 @@ function LoadingScreen() {
 }
 
 function AppRoutes() {
-  const [currentPage, setCurrentPage] = useState("login");
+  const [currentPage, setCurrentPage] = useState("home");
   const [currentProductId, setCurrentProductId] = useState(null);
   const [timeout, setTimeoutState] = useState(false);
   const { user, loading } = useAuth();
@@ -36,31 +36,21 @@ function AppRoutes() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (loading) {
-        setTimeoutState(true);
-      }
+      if (loading) setTimeoutState(true);
     }, 3000);
     return () => clearTimeout(timer);
   }, [loading]);
 
+  // Redireciona para login se tentar acessar página protegida sem estar logado
   useEffect(() => {
-    if (!loading || timeout) {
-      if (user && currentPage === "login") {
-        setCurrentPage("home");
-        if (showToast) showToast("✅ Bem-vindo!");
-      }
-    }
-  }, [user, loading, timeout]);
-
-  const navigateTo = (page, productId = null) => {
     const protectedPages = ["profile", "cart", "orders", "favorites"];
-
-    if (protectedPages.includes(page) && !user) {
+    if (!loading && !user && protectedPages.includes(currentPage)) {
       setCurrentPage("login");
       if (showToast) showToast("🔒 Faça login para acessar esta página", 3000);
-      return;
     }
+  }, [user, loading, currentPage, showToast]);
 
+  const navigateTo = (page, productId = null) => {
     setCurrentPage(page);
     if (productId) setCurrentProductId(productId);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -93,13 +83,11 @@ function AppRoutes() {
       case "coupons":
         return <Coupons navigateTo={navigateTo} />;
       default:
-        return <Login navigateTo={navigateTo} />;
+        return <Home navigateTo={navigateTo} />;
     }
   };
 
-  if (loading && !timeout) {
-    return <LoadingScreen />;
-  }
+  if (loading && !timeout) return <LoadingScreen />;
 
   return (
     <>
